@@ -106,7 +106,7 @@ Reemplaza `TU_CONTRASEÑA` con la contraseña que le asignaste a PostgreSQL.
 
 ---
 
-### 10. Correr el servidor
+### 10. Correr el servidor (local)
 
 ```bash
 uvicorn main:app --reload
@@ -136,3 +136,73 @@ Ahí encontrarás la documentación interactiva. Para hacer una petición:
 2. Click en **Try it out**
 3. Agrega tu API key en el campo `x-api-key`
 4. Completa los campos necesarios y click en **Execute**
+
+---
+
+## 🐳 Correr el proyecto con Docker
+
+Con Docker no necesitas instalar Python ni PostgreSQL en tu máquina: todo corre en contenedores.
+
+### 1. Requisitos
+
+- [Docker](https://docs.docker.com/get-docker/)
+- [Docker Compose](https://docs.docker.com/compose/)
+
+### 2. Configurar variables de entorno
+
+En la raíz del proyecto:
+
+```bash
+cp .env.example .env
+```
+
+Edita el archivo `.env` si quieres cambiar:
+
+- `API_KEY`: la clave que usarás en el header `x-api-key`
+- Credenciales de PostgreSQL (`POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`)
+- `DATABASE_URL` si quieres una configuración diferente
+
+Los valores por defecto son:
+
+```bash
+POSTGRES_USER=quotes
+POSTGRES_PASSWORD=quotes
+POSTGRES_DB=quotes_chest
+DATABASE_URL=postgresql+psycopg2://quotes:quotes@db:5432/quotes_chest
+```
+
+### 3. Levantar la base de datos y la API
+
+Desde la raíz del proyecto:
+
+```bash
+docker compose up --build
+```
+
+Esto hará:
+
+- Construir la imagen de la API (instalando dependencias de `requirements.txt`)
+- Levantar un contenedor de PostgreSQL
+- Crear la base de datos `quotes_chest` y ejecutar `quotes_chest.sql` automáticamente (tablas + datos de ejemplo)
+- Iniciar el servidor Uvicorn con la API en el puerto `8000`
+
+### 4. Probar la API en Docker
+
+Cuando todo esté arriba, abre:
+
+```bash
+http://localhost:8000/docs
+```
+
+Usa la API key que hayas configurado en tu `.env` en el header `x-api-key`.
+
+### 5. Reiniciar la base de datos (opcional)
+
+Si quieres borrar la base de datos y volver a crearla desde `quotes_chest.sql`:
+
+```bash
+docker compose down -v
+docker compose up --build
+```
+
+El volumen `db_data` se recreará y PostgreSQL volverá a ejecutar el script `quotes_chest.sql`.

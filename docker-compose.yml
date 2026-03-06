@@ -1,0 +1,35 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-quotes}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-quotes}
+      POSTGRES_DB: ${POSTGRES_DB:-quotes_chest}
+    ports:
+      - "5432:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+      - ./quotes_chest.sql:/docker-entrypoint-initdb.d/quotes_chest.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U quotes -d quotes_chest"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg2://quotes:quotes@db:5432/quotes_chest}
+      API_KEY: ${API_KEY:-changeme-dev-key}
+    ports:
+      - "8000:8000"
+
+volumes:
+  db_data:
+
